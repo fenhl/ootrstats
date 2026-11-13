@@ -63,6 +63,10 @@
                 buildFeatures = [
                     "nixos"
                 ];
+                buildInputs = with pkgs; [
+                    aws-lc
+                    zstd
+                ];
                 cargoLock = {
                     allowBuiltinFetchGit = true; # allows omitting cargoLock.outputHashes
                     lockFile = ./Cargo.lock;
@@ -70,6 +74,7 @@
                 nativeBuildInputs = with pkgs; [
                     installShellFiles # required for `installShellCompletion` in postInstall hook
                     makeWrapper # required for wrapProgram in postFixup hook
+                    pkg-config
                 ];
                 postFixup = ''
                     wrapProgram $out/bin/ootrstats --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [
@@ -101,12 +106,17 @@
                 buildFeatures = [
                     "nixos"
                 ];
+                buildInputs = with pkgs; [
+                    aws-lc
+                    zstd
+                ];
                 cargoLock = {
                     allowBuiltinFetchGit = true; # allows omitting cargoLock.outputHashes
                     lockFile = ./Cargo.lock;
                 };
                 nativeBuildInputs = with pkgs; [
                     makeWrapper # required for wrapProgram in postFixup hook
+                    pkg-config
                 ];
                 postFixup = ''
                     wrapProgram $out/bin/ootrstats-worker-daemon --prefix PATH : ${pkgs.lib.makeBinPath (with pkgs; [
