@@ -126,6 +126,9 @@ The config file has the following required entry:
 And the following optional entries:
 
 * `log`: If `true`, the supervisor will create a text file named `ootrstats.log` in the working directory with debug info. The default is `false`.
+* `gitDir`: A path to a directory where clones of git directories will be stored. Defaults to:
+    * On macOS/Linux, the value of the `GITDIR` environment variable, falling back to whichever one of `/opt/git` or `~/git` exists (or `/opt/git` if neither or both exist)
+    * On Windows, `%USERPROFILE%/git`
 * `statsDir`: A path to a directory where the statistics will be stored. Defaults to `$XDG_CACHE_HOME/ootrstats` on macOS/Linux, or `%APPDATA%\Fenhl\ootrstats\data` on Windows.
 
 ## Workers
@@ -183,6 +186,9 @@ A worker that listens to WebSocket connections from the supervisor. To set up, d
 3. Create a JSON file at `$XDG_CONFIG_DIRS/ootrstats-worker-daemon.json` on macOS/Linux or `%APPDATA%\Fenhl\ootrstats\config\worker-daemon.json` on Windows, containing a JSON object with the following entries:
     * `baseRomPath` (required): An absolute path to the vanilla OoT rom on the worker computer. See [the randomizer's documentation](https://github.com/OoTRandomizer/OoT-Randomizer#installation) for details.
     * `password` (required): A password string that the supervisor will use to connect to this worker.
+    * `gitDir` (optional): A path to a directory where clones of git directories will be stored. Defaults to:
+        * On macOS/Linux, the value of the `GITDIR` environment variable, falling back to whichever one of `/opt/git` or `~/git` exists (or `/opt/git` if neither or both exist)
+        * On Windows, `%USERPROFILE%/git`
     * `address` (optional): The IP address on which the worker daemon will listen. Defaults to `127.0.0.1`, meaning only local connections will be accepted and you will need a reverse proxy like nginx. Change to `0.0.0.0` to accept connections from anywhere.
     * `cores` (optional): The maximum number of instances of the randomizer to run in parallel. If this number is 0 or negative, it will be added to the number of available CPU cores, e.g. if 6 cores are detected and a number of `-2` is given, 4 cores will be used. Defaults to `0`.
 4. Start the worker daemon, e.g. by editing `assets/ootrstats-worker.service` inside a clone of this repository to adjust the username, then running `sudo systemctl enable --now assets/ootrstats-worker.service` if the worker is on a Linux distro that uses systemd.

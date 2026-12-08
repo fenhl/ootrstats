@@ -197,7 +197,11 @@ pub enum RollError {
     SpoilerLogPath(std::process::Output),
 }
 
-pub async fn gitdir() -> wheel::Result<Cow<'static, Path>> {
+pub async fn gitdir(config: Option<&Path>) -> wheel::Result<Cow<'_, Path>> {
+    if let Some(config) = config {
+        cachedir::ensure_tag(config).at(config)?;
+        return Ok(Cow::Borrowed(config))
+    }
     Ok({
         #[cfg(unix)] {
             if let Some(var) = env::var_os("GITDIR") {

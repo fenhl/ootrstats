@@ -19,6 +19,7 @@ fn make_default_address() -> IpAddr {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Config {
+    pub(crate) git_dir: Option<PathBuf>,
     pub(crate) base_rom_path: PathBuf,
     pub(crate) password: String,
     #[serde(default = "make_default_address")]

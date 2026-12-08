@@ -168,11 +168,11 @@ impl IsNetworkError for Error {
 }
 
 impl Kind {
-    async fn run(self, name: Arc<str>, tx: mpsc::Sender<(Arc<str>, Message)>, mut rx: mpsc::Receiver<SupervisorMessage>, rando_rev: gix::ObjectId, setup: RandoSetup, output_mode: OutputMode, min_disk: ByteSize, min_disk_percent: f64, min_disk_mount_points: Option<Vec<PathBuf>>, race: bool) -> Result<(), Error> {
+    async fn run(self, name: Arc<str>, tx: mpsc::Sender<(Arc<str>, Message)>, mut rx: mpsc::Receiver<SupervisorMessage>, git_dir: Option<PathBuf>, rando_rev: gix::ObjectId, setup: RandoSetup, output_mode: OutputMode, min_disk: ByteSize, min_disk_percent: f64, min_disk_mount_points: Option<Vec<PathBuf>>, race: bool) -> Result<(), Error> {
         match self {
             Self::Local { base_rom_path, wsl_distro, cores } => {
                 let (inner_tx, mut inner_rx) = mpsc::channel(256);
-                let mut work = pin!(ootrstats::worker::work(false, inner_tx, rx, base_rom_path.clone(), cores, wsl_distro, rando_rev, setup, output_mode, min_disk, min_disk_percent, min_disk_mount_points.as_deref(), &[], race));
+                let mut work = pin!(ootrstats::worker::work(false, inner_tx, rx, git_dir.as_deref(), base_rom_path.clone(), cores, wsl_distro, rando_rev, setup, output_mode, min_disk, min_disk_percent, min_disk_mount_points.as_deref(), &[], race));
                 loop {
                     select! {
                         res = &mut work => {
@@ -388,11 +388,11 @@ impl State {
         }
     }
 
-    pub(crate) fn connect(&mut self, worker_tx: mpsc::Sender<(Arc<str>, Message)>, kind: Kind, rando_rev: gix::ObjectId, setup: &RandoSetup, output_mode: OutputMode, min_disk: ByteSize, min_disk_percent: f64, min_disk_mount_points: Option<Vec<PathBuf>>, race: bool) -> JoinHandle<Result<(), Error>> {
+    pub(crate) fn connect(&mut self, worker_tx: mpsc::Sender<(Arc<str>, Message)>, kind: Kind, git_dir: Option<PathBuf>, rando_rev: gix::ObjectId, setup: &RandoSetup, output_mode: OutputMode, min_disk: ByteSize, min_disk_percent: f64, min_disk_mount_points: Option<Vec<PathBuf>>, race: bool) -> JoinHandle<Result<(), Error>> {
         self.prev_error = self.error.take();
         let (supervisor_tx, supervisor_rx) = mpsc::channel(256);
         self.supervisor_tx = Some(supervisor_tx);
-        tokio::spawn(kind.run(self.name.clone(), worker_tx, supervisor_rx, rando_rev, setup.clone(), output_mode, min_disk, min_disk_percent, min_disk_mount_points, race))
+        tokio::spawn(kind.run(self.name.clone(), worker_tx, supervisor_rx, git_dir, rando_rev, setup.clone(), output_mode, min_disk, min_disk_percent, min_disk_mount_points, race))
     }
 
     pub(crate) async fn roll(&mut self, seed_states: &mut [SeedState], seed_idx: SeedIdx) -> Result<(), mpsc::error::SendError<SupervisorMessage>> {

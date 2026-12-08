@@ -210,7 +210,7 @@ struct Args {
     /// Specifies a JSON object of settings on the command line that will override the given preset or settings string.
     #[clap(long, default_value = "{}", value_parser = parse_json::<serde_json::Map<String, serde_json::Value>>)]
     json_settings: serde_json::Map<String, serde_json::Value>,
-    /// Specifies a JSON file of settings that will override the given preset or settings string.
+    /// Specifies the path to a JSON file of settings that will override the given preset or settings string.
     #[clap(long)]
     json_settings_file: Option<PathBuf>,
     /// Specifies a JSON object of a plandomizer file on the command line.
@@ -481,7 +481,7 @@ async fn cli(label: Option<&'static str>, mut args: Args) -> Result<bool, Error>
     let rando_rev = if let Some(rev) = args.rev {
         rev
     } else {
-        let mut dir_parent = gitdir().await?.join("github.com").join(&args.github_user).join(&*repo);
+        let mut dir_parent = gitdir(config.git_dir.as_deref()).await?.join("github.com").join(&args.github_user).join(&*repo);
         let dir_name = if let Some(ref branch) = args.branch {
             dir_parent = dir_parent.join("branch");
             branch
@@ -518,7 +518,7 @@ async fn cli(label: Option<&'static str>, mut args: Args) -> Result<bool, Error>
             if args.rev.is_some() {
                 None
             } else {
-                let dir_parent = gitdir().await?.join("github.com").join(&args.github_user).join(&*repo);
+                let dir_parent = gitdir(config.git_dir.as_deref()).await?.join("github.com").join(&args.github_user).join(&*repo);
                 let dir_name = match args.branch.as_deref() {
                     Some("riir2") if args.rsl => "main",
                     Some("riir") if !args.rsl => "main",
@@ -1035,7 +1035,7 @@ async fn cli(label: Option<&'static str>, mut args: Args) -> Result<bool, Error>
                         for worker in &mut workers {
                             if worker.supervisor_tx.is_none() && !worker.stopped && pending_seeds.iter().any(|seed_idx| allowed_workers.get(seed_idx).is_none_or(|allowed_workers| allowed_workers.contains(&worker.name))) {
                                 let worker::Config { name, kind, min_disk, min_disk_percent, min_disk_mount_points, .. } = config.workers.iter().find(|config| config.name == worker.name).expect("unconfigured worker");
-                                worker_tasks.push(worker.connect(worker_tx.clone(), kind.clone(), rando_rev, &setup, if let Some(Subcommand::Bench { uncompressed, .. }) = args.subcommand {
+                                worker_tasks.push(worker.connect(worker_tx.clone(), kind.clone(), config.git_dir.clone(), rando_rev, &setup, if let Some(Subcommand::Bench { uncompressed, .. }) = args.subcommand {
                                     OutputMode::Bench { uncompressed }
                                 } else {
                                     OutputMode::Normal { patch: args.patch }

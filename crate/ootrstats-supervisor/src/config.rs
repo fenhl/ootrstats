@@ -19,6 +19,7 @@ use {
 pub struct Config {
     #[serde(default)]
     pub(crate) log: bool,
+    pub(crate) git_dir: Option<PathBuf>,
     pub(crate) stats_dir: Option<PathBuf>,
     pub workers: Vec<Worker>,
 }

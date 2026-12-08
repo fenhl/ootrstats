@@ -4,7 +4,10 @@ use {
         collections::HashMap,
         env,
         num::NonZero,
-        path::PathBuf,
+        path::{
+            Path,
+            PathBuf,
+        },
         sync::Arc,
         time::Duration,
     },
@@ -177,7 +180,7 @@ async fn wait_ready(min_disk: ByteSize, min_disk_percent: f64, min_disk_mount_po
     Ok(if wait > Duration::default() { Some((wait, message)) } else { None })
 }
 
-pub async fn work(verbose: bool, tx: mpsc::Sender<Message>, mut rx: mpsc::Receiver<SupervisorMessage>, base_rom_path: PathBuf, cores: i8, wsl_distro: Option<String>, git_rev: gix::ObjectId, setup: RandoSetup, output_mode: OutputMode, min_disk: ByteSize, min_disk_percent: f64, min_disk_mount_points: Option<&[PathBuf]>, priority_users: &[String], #[cfg_attr(not(windows), allow(unused))] race: bool) -> Result<(), Error> {
+pub async fn work(verbose: bool, tx: mpsc::Sender<Message>, mut rx: mpsc::Receiver<SupervisorMessage>, git_dir: Option<&Path>, base_rom_path: PathBuf, cores: i8, wsl_distro: Option<String>, git_rev: gix::ObjectId, setup: RandoSetup, output_mode: OutputMode, min_disk: ByteSize, min_disk_percent: f64, min_disk_mount_points: Option<&[PathBuf]>, priority_users: &[String], #[cfg_attr(not(windows), allow(unused))] race: bool) -> Result<(), Error> {
     let mut rsl_version = None;
     let mut use_rust_cli = false;
     let mut supports_unsalted_seeds = false;
@@ -190,7 +193,7 @@ pub async fn work(verbose: bool, tx: mpsc::Sender<Message>, mut rx: mpsc::Receiv
                 Cow::Borrowed(&**github_user),
                 Cow::Borrowed(&**repo),
                 git_rev,
-                gitdir().await?.join("github.com").join(github_user).join(repo).join("rev"),
+                gitdir(git_dir).await?.join("github.com").join(github_user).join(repo).join("rev"),
                 git_rev.to_string(),
                 {
                     tx.send(Message::Init(format!("decompressing base rom"))).await?;
@@ -214,7 +217,7 @@ pub async fn work(verbose: bool, tx: mpsc::Sender<Message>, mut rx: mpsc::Receiv
         }
         RandoSetup::Rsl { ref github_user, ref repo, .. } => {
             tx.send(Message::Init(format!("cloning random settings script: determining repo path"))).await?;
-            let repo_path = gitdir().await?.join("github.com").join(github_user).join(repo).join("rev").join(git_rev.to_string());
+            let repo_path = gitdir(git_dir).await?.join("github.com").join(github_user).join(repo).join("rev").join(git_rev.to_string());
             tx.send(Message::Init(format!("checking if RSL repo exists"))).await?;
             if !fs::exists(&repo_path).await? {
                 tx.send(Message::Init(format!("creating RSL repo path"))).await?;
