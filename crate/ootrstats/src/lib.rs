@@ -199,7 +199,7 @@ pub enum RollError {
 
 pub async fn gitdir(config: Option<&Path>) -> wheel::Result<Cow<'_, Path>> {
     if let Some(config) = config {
-        cachedir::ensure_tag(config).at(config)?;
+        #[cfg(unix)] { cachedir::ensure_tag(config).at(config)? }
         return Ok(Cow::Borrowed(config))
     }
     Ok({

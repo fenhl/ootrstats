@@ -19,6 +19,7 @@ use {
 #[derive(Debug, thiserror::Error)]
 enum Error {
     #[error(transparent)] EventLog(#[from] eventlog::Error),
+    #[error(transparent)] Windows(#[from] windows_result::Error),
     #[error(transparent)] WindowsService(#[from] windows_service::Error),
 }
 

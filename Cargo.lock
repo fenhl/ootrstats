@@ -3760,6 +3760,7 @@ version = "25.2.0"
 dependencies = [
  "eventlog",
  "thiserror 2.0.21",
+ "windows-result 0.4.1",
  "windows-service",
  "windows-sys 0.61.2",
 ]
